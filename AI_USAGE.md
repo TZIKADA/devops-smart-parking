@@ -12,6 +12,6 @@ During this work, I used AI to understand the project and improve its documentat
 
 ## AI error or inaccuracy and how it was corrected
 
-- **Issue:** The AI claimed that the local repository had no GitHub remote and suggested publishing it through Source Control.
-- **How I found it:** I checked the Git configuration with `git remote -v`.
-- **Correction:** The check showed that an `origin` remote was already configured and pointed to the GitHub repository. There was no need to create another repository; future changes can be pushed to the existing remote.
+- **Issue:** The AI generated a the entire project in Hebrew causing many issues with rtl and ltr.
+- **How I found it:** I checked the docs and web page and saw a lot of text scrambled.
+- **Correction:** I ordered it to remake the page in English and fixed the exceptions manually.
