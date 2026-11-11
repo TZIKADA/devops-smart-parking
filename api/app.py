@@ -19,9 +19,9 @@ PLATE_RE = re.compile(r"^[A-Z0-9\-]{3,10}$")
 #   stats           -> HASH {total_entries, rejected, revenue}
 
 EASTER_EGGS = {
-    "NCC-1701": "Captain on deck! A spot by the bridge is reserved 🖖",
-    "OUTATIME": "88 miles per hour? This is a parking lot, not a time tunnel ⚡",
-    "MILLENNIUM": "We made the Kessel Run in 12 parsecs. Park here 😎",
+    "NCC-1701": "Captain on deck! A spot by the bridge is reserved ✦",
+    "OUTATIME": "88 miles per hour? This is a parking lot, not a time tunnel ↯",
+    "MILLENNIUM": "We made the Kessel Run in 12 parsecs. Park here ★",
 }
 
 
@@ -61,7 +61,7 @@ def entry():
         return jsonify(error="Vehicle is already parked"), 409
     if r.scard("parked") >= CAPACITY:
         r.hincrby("stats", "rejected", 1)
-        return jsonify(error="The parking lot is full! 🚫"), 503
+        return jsonify(error="The parking lot is full! ×"), 503
 
     now = time.time()
     pipe = r.pipeline()
@@ -70,7 +70,7 @@ def entry():
     pipe.hincrby("stats", "total_entries", 1)
     pipe.execute()
     return jsonify(plate=plate, entered_at=now,
-                   message=EASTER_EGGS.get(plate, "Welcome to Starship Parking 🚀")), 201
+                   message=EASTER_EGGS.get(plate, "Welcome to Starship Parking →")), 201
 
 
 @app.get("/api/cars")

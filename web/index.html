@@ -7,21 +7,27 @@
   <title>Starship Parking</title>
   <style>
     :root {
-      --bg: #0b0d1a;
-      --card: #151935;
-      --text: #e8eaff;
-      --muted: #8a8fb5;
-      --accent: #6c8cff;
-      --ok: #3ddc97;
-      --bad: #ff5c7a;
+      color-scheme: dark;
+      --bg: #282828;
+      --card: #3c3836;
+      --text: #ebdbb2;
+      --muted: #a89984;
+      --accent: #fabd2f;
+      --ok: #b8bb26;
+      --bad: #fb4934;
+      --line: #504945;
     }
 
     body.light {
-      --bg: #f2f4ff;
-      --card: #fff;
-      --text: #1a1d3a;
-      --muted: #666b8f;
-      --accent: #3d5afe;
+      color-scheme: light;
+      --bg: #fbf1c7;
+      --card: #f2e5bc;
+      --text: #3c3836;
+      --muted: #7c6f64;
+      --accent: #b57614;
+      --ok: #79740e;
+      --bad: #cc241d;
+      --line: #d5c4a1;
     }
 
     * {
@@ -34,7 +40,7 @@
       background: var(--bg);
       color: var(--text);
       padding: 20px;
-      transition: .3s;
+      transition: background-color .2s, color .2s;
     }
 
     .wrap {
@@ -51,34 +57,65 @@
     h1 {
       margin: 0;
       font-size: 1.6rem;
+      color: var(--accent);
     }
 
     button {
       background: var(--accent);
-      color: #fff;
-      border: 0;
-      border-radius: 8px;
+      color: #282828;
+      border: 1px solid var(--accent);
       padding: 8px 14px;
       cursor: pointer;
       font-size: .95rem;
+      font-weight: 700;
+      transition: background-color .15s, color .15s;
+    }
+
+    button:hover {
+      background: transparent;
+      color: var(--accent);
     }
 
     button.ghost {
       background: transparent;
-      border: 1px solid var(--muted);
+      border-color: var(--muted);
       color: var(--text);
+    }
+
+    button.ghost:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    #theme {
+      display: flex;
+      align-items: center;
+      gap: .4em;
+    }
+
+    #theme .sun,
+    #theme .moon {
+      font-size: 1.1em;
+      line-height: 1;
     }
 
     button.rel {
       background: var(--bad);
+      border-color: var(--bad);
+      color: #282828;
       padding: 5px 10px;
+    }
+
+    button.rel:hover {
+      background: transparent;
+      color: var(--bad);
     }
 
     .card {
       background: var(--card);
-      border-radius: 12px;
       padding: 16px;
       margin-top: 16px;
+      border: 1px solid var(--line);
     }
 
     .stats {
@@ -101,7 +138,7 @@
     .bar {
       height: 12px;
       background: var(--bg);
-      border-radius: 6px;
+      border: 1px solid var(--line);
       overflow: hidden;
       margin-top: 12px;
     }
@@ -115,9 +152,9 @@
     #alert {
       display: none;
       background: var(--bad);
-      color: #fff;
+      color: #282828;
       padding: 12px;
-      border-radius: 10px;
+      border: 1px solid var(--bad);
       margin-top: 16px;
       text-align: center;
       font-weight: bold;
@@ -138,12 +175,16 @@
     input {
       flex: 1;
       padding: 8px;
-      border-radius: 8px;
-      border: 1px solid var(--muted);
+      border: 1px solid var(--line);
       background: var(--bg);
       color: var(--text);
       direction: ltr;
       text-transform: uppercase;
+    }
+
+    input:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
     }
 
     ul {
@@ -164,10 +205,10 @@
     .plate {
       font-family: monospace;
       font-size: 1.1rem;
-      background: #ffd84a;
-      color: #000;
+      background: #d79921;
+      color: #282828;
       padding: 2px 10px;
-      border-radius: 5px;
+      border: 1px solid var(--accent);
     }
 
     .muted {
@@ -186,11 +227,11 @@
 <body>
   <div class="wrap">
     <header>
-      <h1>🛸 Starship Parking — Guard Dashboard</h1>
-      <button class="ghost" id="theme">☀️ / 🌙</button>
+      <h1>Starship Parking — Guard Dashboard</h1>
+      <button class="ghost" id="theme"><span class="sun">☀</span> / <span class="moon">☾</span></button>
     </header>
 
-    <div id="alert">⚠️ Parking lot full! No more starships can enter.</div>
+    <div id="alert">! Parking lot full! No more starships can enter.</div>
 
     <div class="card">
       <div class="stats">
@@ -206,7 +247,7 @@
     <div class="card">
       <form id="form">
         <input id="plate" placeholder="Camera simulation: NCC-1701" maxlength="10" autocomplete="off">
-        <button>Submit from camera 📷</button>
+        <button>Submit from camera</button>
       </form>
       <div id="toast"></div>
     </div>
@@ -242,7 +283,7 @@
       ul.replaceChildren();
       if (!cars.length) {
         const li = document.createElement("li");
-        li.textContent = "The parking lot is empty 🌌";
+        li.textContent = "The parking lot is empty ∅";
         ul.append(li);
         return;
       }
