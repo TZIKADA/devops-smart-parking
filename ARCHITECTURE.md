@@ -15,11 +15,8 @@ Camera simulator ── POST /api/entry ──► Nginx ──► API ──► 
 ## Services
 
 | Service | Responsibility | Exposure and configuration |
-<<<<<<< HEAD
-|---|---|---|
-=======
+
 | --- | --- | --- |
->>>>>>> 1527ce5 (Translate documentation and user interface to English; update CI workflow and Docker configuration for clarity.)
 | `web` | Serves `index.html` and reverse-proxies `/api/` requests to the API through Nginx. | Maps host port `8080` to container port `80`. |
 | `api` | Provides the Flask API, served by Gunicorn, and implements the parking-lot logic. | Available to services on the Docker network at port `5000`; no host port is published. |
 | `redis` | Stores parked cars and statistics. | Available to the API on the Docker network; stores data in the `redis-data` volume. |
@@ -35,11 +32,7 @@ Camera simulator ── POST /api/entry ──► Nginx ──► API ──► 
 ## API endpoints
 
 | Operation | Endpoint | Purpose |
-<<<<<<< HEAD
-|---|---|---|
-=======
 | --- | --- | --- |
->>>>>>> 1527ce5 (Translate documentation and user interface to English; update CI workflow and Docker configuration for clarity.)
 | Check API and Redis connectivity | `GET /api/health` | Returns a healthy status after a Redis `PING`. |
 | Register an entry | `POST /api/entry` | Accepts JSON containing `plate`, validates the plate and lot capacity, and records the entry. |
 | List cars and statistics | `GET /api/cars` | Returns parked cars, entry times, estimated fees, and parking statistics. |

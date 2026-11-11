@@ -12,7 +12,7 @@ Camera ──POST /api/entry───────────────►
 ```
 
 | Service | Role |
-|---|---|
+| --- | --- |
 | `web` | Serves the dashboard HTML and reverse-proxies `/api/` requests to the API. |
 | `api` | Flask + Gunicorn API: `POST /api/entry`, `GET /api/cars`, `POST /api/exit/<plate>`. |
 | `redis` | Stores parking data using AOF persistence and a named volume. |
@@ -50,7 +50,7 @@ docker compose up -d
 This project is currently being completed by one person. Fill in your name and actual contributions. If teammates join, add a row for each and keep only real contributors.
 
 | Name | Role / contribution |
-|---|---|
+| --- | --- |
 | `[Your name]` | `[Describe your actual work, such as API, Docker, UI, or documentation]` |
 | `[Additional teammate, if any]` | `[Actual contribution]` |
 | `[Additional teammate, if any]` | `[Actual contribution]` |
