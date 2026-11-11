@@ -14,14 +14,14 @@ RATE = float(os.getenv("RATE_PER_MINUTE", "2"))
 PLATE_RE = re.compile(r"^[A-Z0-9\-]{3,10}$")
 
 # Redis keys:
-#   parked          -> SET של לוחיות שכרגע בחניון
+#   parked          -> SET of license plates currently in the lot
 #   car:<plate>     -> HASH {entered_at}
 #   stats           -> HASH {total_entries, rejected, revenue}
 
 EASTER_EGGS = {
-    "NCC-1701": "הקפטן על הסיפון! הוקצה מקום ליד הגשר 🖖",
-    "OUTATIME": "88 מייל לשעה? כאן החניון, לא מנהרת זמן ⚡",
-    "MILLENNIUM": "עשינו את ריצת קסל ב-12 פרסקים. חנה כאן 😎",
+    "NCC-1701": "Captain on deck! A spot by the bridge is reserved 🖖",
+    "OUTATIME": "88 miles per hour? This is a parking lot, not a time tunnel ⚡",
+    "MILLENNIUM": "We made the Kessel Run in 12 parsecs. Park here 😎",
 }
 
 
@@ -52,16 +52,16 @@ def health():
 
 @app.post("/api/entry")
 def entry():
-    """נקודת הקצה שאליה המצלמה שולחת לוחית שפוענחה."""
+    """Endpoint where the camera submits a recognized license plate."""
     data = request.get_json(silent=True) or {}
     plate = str(data.get("plate", "")).strip().upper()
     if not PLATE_RE.match(plate):
-        return jsonify(error="לוחית לא תקינה"), 400
+        return jsonify(error="Invalid license plate"), 400
     if r.sismember("parked", plate):
-        return jsonify(error="הרכב כבר בחניון"), 409
+        return jsonify(error="Vehicle is already parked"), 409
     if r.scard("parked") >= CAPACITY:
         r.hincrby("stats", "rejected", 1)
-        return jsonify(error="החניון מלא! 🚫"), 503
+        return jsonify(error="The parking lot is full! 🚫"), 503
 
     now = time.time()
     pipe = r.pipeline()
@@ -70,12 +70,12 @@ def entry():
     pipe.hincrby("stats", "total_entries", 1)
     pipe.execute()
     return jsonify(plate=plate, entered_at=now,
-                   message=EASTER_EGGS.get(plate, "ברוכים הבאים לחניון הכוכבים 🚀")), 201
+                   message=EASTER_EGGS.get(plate, "Welcome to Starship Parking 🚀")), 201
 
 
 @app.get("/api/cars")
 def cars():
-    """נקודת הקצה שממנה לוח הבקרה שואב נתונים."""
+    """Endpoint used by the dashboard to retrieve parking data."""
     now = time.time()
     result = []
     for plate in r.smembers("parked"):
@@ -87,10 +87,10 @@ def cars():
 
 @app.post("/api/exit/<plate>")
 def release(plate):
-    """שחרור רכב: מחשב תשלום, מסיר מהחניון ומוסיף להכנסות."""
+    """Release a car, calculate its fee, remove it, and add the fee to revenue."""
     plate = plate.upper()
     if not r.sismember("parked", plate):
-        return jsonify(error="הרכב לא נמצא"), 404
+        return jsonify(error="Vehicle not found"), 404
     entered = float(r.hget(f"car:{plate}", "entered_at"))
     total = fee(entered)
     pipe = r.pipeline()

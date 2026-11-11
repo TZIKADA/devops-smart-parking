@@ -1,56 +1,56 @@
-# ארכיטקטורת המערכת
+# System Architecture
 
-## מבט כללי
+## Overview
 
-המערכת מורכבת מלוח בקרה בדפדפן, שרת Nginx, API ב-Flask ומסד נתונים Redis. Docker Compose מריץ את השירותים ומחבר ביניהם ברשת פנימית.
+The system consists of a browser dashboard, an Nginx web server, a Flask API, and a Redis database. Docker Compose runs the services and connects them on an internal network.
 
 ```text
-דפדפן ── HTTP :8080 ──► Nginx (web)
-                           ├── /       ──► קובץ לוח הבקרה
-                           └── /api/*  ──► Flask + Gunicorn (api) ──► Redis
+Browser ── HTTP :8080 ──► Nginx (web)
+                            ├── /       ──► Dashboard HTML
+                            └── /api/*  ──► Flask + Gunicorn (api) ──► Redis
 
-סימולטור מצלמה ── POST /api/entry ──► Nginx ──► API ──► Redis
+Camera simulator ── POST /api/entry ──► Nginx ──► API ──► Redis
 ```
 
-## שירותים
+## Services
 
-| שירות | אחריות | חשיפה והגדרות |
-| --- | --- | --- |
-| `web` | מגיש את `index.html` ומעביר בקשות `/api/` ל-API דרך Nginx. | ממפה את פורט המחשב `8080` לפורט `80` במכולה. |
-| `api` | מספק API ב-Flask, שמורץ באמצעות Gunicorn, ומבצע את לוגיקת החניון. | נגיש לשירותים ברשת Docker בפורט `5000`; אינו מפרסם פורט ישירות למחשב. |
-| `redis` | שומר את הרכבים והסטטיסטיקות. | נגיש ל-API ברשת Docker; שומר נתונים ב-volume בשם `redis-data`. |
+| Service | Responsibility | Exposure and configuration |
+|---|---|---|
+| `web` | Serves `index.html` and reverse-proxies `/api/` requests to the API through Nginx. | Maps host port `8080` to container port `80`. |
+| `api` | Provides the Flask API, served by Gunicorn, and implements the parking-lot logic. | Available to services on the Docker network at port `5000`; no host port is published. |
+| `redis` | Stores parked cars and statistics. | Available to the API on the Docker network; stores data in the `redis-data` volume. |
 
-## זרימת בקשות
+## Request flow
 
-1. הדפדפן טוען את לוח הבקרה דרך `http://localhost:8080`.
-2. לוח הבקרה שולח בקשות לאותו מקור תחת `/api/`. Nginx מעביר אותן לשירות `api`, ולכן הדפדפן אינו פונה ישירות ל-Redis או לכתובת נפרדת של ה-API.
-3. ה-API קורא וכותב נתונים ב-Redis ומחזיר תשובות JSON.
-4. לוח הבקרה מרענן את רשימת הרכבים והסטטיסטיקות כל שתי שניות, ומאפשר שליחת כניסה ושחרור רכב.
-5. `simulate_camera.sh` מדמה מצלמה ושולח `POST /api/entry` דרך Nginx.
+1. The browser loads the dashboard from `http://localhost:8080`.
+2. The dashboard sends requests to `/api/` on the same origin. Nginx forwards them to the `api` service, so the browser does not connect directly to Redis or to a separate API origin.
+3. The API reads and writes data in Redis and returns JSON responses.
+4. The dashboard refreshes the car list and statistics every two seconds and allows users to register entries and release cars.
+5. `simulate_camera.sh` simulates a camera by sending `POST /api/entry` through Nginx.
 
-## נקודות קצה
+## API endpoints
 
-| פעולה | נקודת קצה | תפקיד |
-| --- | --- | --- |
-| בדיקת API וחיבור ל-Redis | `GET /api/health` | מחזירה סטטוס תקין לאחר בדיקת `PING` ל-Redis. |
-| רישום כניסה | `POST /api/entry` | מקבלת JSON עם `plate`, מאמתת את הלוחית ואת הקיבולת, ושומרת את הכניסה. |
-| הצגת רכבים וסטטיסטיקות | `GET /api/cars` | מחזירה רכבים בחניון, זמן כניסה, תשלום משוער וסטטיסטיקות. |
-| שחרור רכב | `POST /api/exit/<plate>` | מסירה את הרכב ומוסיפה את התשלום להכנסות. |
+| Operation | Endpoint | Purpose |
+|---|---|---|
+| Check API and Redis connectivity | `GET /api/health` | Returns a healthy status after a Redis `PING`. |
+| Register an entry | `POST /api/entry` | Accepts JSON containing `plate`, validates the plate and lot capacity, and records the entry. |
+| List cars and statistics | `GET /api/cars` | Returns parked cars, entry times, estimated fees, and parking statistics. |
+| Release a car | `POST /api/exit/<plate>` | Removes the car and adds its fee to revenue. |
 
-## מודל הנתונים ב-Redis
+## Redis data model
 
-- `parked` — SET של לוחיות הרכב שנמצאות כרגע בחניון.
-- `car:<plate>` — HASH לכל רכב, ובו זמן הכניסה (`entered_at`).
-- `stats` — HASH של מספר הכניסות, כניסות שנדחו והכנסות.
+- `parked` — a SET of license plates currently in the lot.
+- `car:<plate>` — a HASH for each car, containing its entry time (`entered_at`).
+- `stats` — a HASH containing total entries, rejected entries, and revenue.
 
-Redis מופעל עם AOF (`--appendonly yes`), והנתונים נשמרים ב-`redis-data`, שממופה ל-`/data` במכולה. לכן `docker compose down` אינו מוחק אותם; `docker compose down -v` מוחק גם את ה-volume.
+Redis runs with AOF enabled (`--appendonly yes`), and its data is stored in `redis-data`, mounted at `/data` in the container. Therefore, `docker compose down` preserves the data; `docker compose down -v` also removes the volume.
 
-## החלטות תכנון ותפעול
+## Design and operational decisions
 
-- **Nginx כנקודת כניסה יחידה:** ממשק המשתמש וה-API נגישים מאותו מקור, ופורט ה-API אינו מפורסם ישירות למחשב המארח.
-- **בדיקת מוכנות של Redis:** Redis מבצע healthcheck באמצעות `redis-cli ping`; ה-API מתחיל רק כאשר השירות בריא (`depends_on` עם `condition: service_healthy`).
-- **Polling במקום WebSocket:** הלוח מתעדכן כל שתי שניות, פתרון פשוט שמתאים להיקף הפרויקט.
-- **תשלום לפי זמן:** החיוב מחושב לפי דקות מעוגלות כלפי מעלה, עם חיוב מינימלי של דקה, והתעריף נקבע על ידי `RATE_PER_MINUTE`.
-- **הגדרות Compose:** `CAPACITY` קובע את קיבולת החניון; ברירות המחדל המוגדרות בשירות הן 10 מקומות ו-2 קרדיטים לדקה.
-- **בניית API:** Gunicorn מריץ את Flask, והמכולה פועלת כמשתמש שאינו root.
-- **הצגת קלט בדפדפן:** ערכי לוחיות מוצגים באמצעות `textContent` ולא כ-HTML.
+- **Nginx as the single entry point:** The dashboard and API share one origin, and the API port is not published directly to the host.
+- **Redis readiness check:** Redis runs a health check using `redis-cli ping`; the API starts only after Redis is healthy (`depends_on` with `condition: service_healthy`).
+- **Polling instead of WebSockets:** The dashboard refreshes every two seconds, a simple approach suited to this project.
+- **Time-based fees:** Fees are rounded up to whole minutes, with a one-minute minimum; the rate is configured through `RATE_PER_MINUTE`.
+- **Compose settings:** `CAPACITY` sets the parking capacity; the service defaults are 10 spaces and 2 credits per minute.
+- **API container:** Gunicorn serves Flask, and the container runs as a non-root user.
+- **Browser input rendering:** License plates are displayed using `textContent` rather than interpreted as HTML.

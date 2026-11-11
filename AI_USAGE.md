@@ -1,18 +1,17 @@
-# שימוש ב-AI
+# AI Usage
 
-## פרומפטים ששלחנו
+## How AI was used
 
-הפרומפטים הבאים מתארים את סוגי הבקשות ששימשו לבניית הפרויקט; כדאי להתאים אותם לניסוח המדויק שבו השתמשנו בפועל.
+During this work, I used AI to understand the project and improve its documentation. The examples below summarize requests from our conversation; they are not presented as prompts used to write the original application code:
 
-1. "בנו `docker-compose.yml` למערכת חניון עם Nginx, API ב-Flask ו-Redis. פרסמו את ממשק המשתמש בפורט 8080, העבירו בקשות `/api/` ל-API, ושמרו את נתוני Redis ב-named volume."
-2. "ממשו API ב-Flask לניהול כניסת רכבים, הצגת הרכבים בחניון ושחרור רכב. שמרו לוחיות וסטטיסטיקות ב-Redis, בדקו תקינות לוחית, הגבילו את הקיבולת וחשבו תשלום לפי זמן החניה."
-3. "צרו לוח בקרה בעברית ובכיוון RTL שמציג רכבים וסטטיסטיקות, מתעדכן אוטומטית, מאפשר לדמות כניסה ושחרור רכב, ומציג התרעה כשהחניון מלא."
-4. "הוסיפו Dockerfiles לשירותי ה-API וה-Web, והכינו סקריפט `simulate_camera.sh` ששולח לוחית ל-API לצורך הדגמה."
+1. "How do I open `localhost:8080`?" — I received instructions to start Docker Compose and open the port in a browser or forward it in VS Code.
+2. "Update `ARCHITECTURE.md`." — I asked for documentation of the services, request flow, endpoints, Redis, and persistence.
+3. "How can I test GitHub Actions?", "What are the actions doing?", and "What is the publish job doing?" — I asked for explanations of the image builds, Compose validation, and publishing images to GHCR.
+4. "What is `app.py` doing?" — I asked for an explanation of the API, its endpoints, and its Redis connection.
+5. "Read the assignment and tell me if anything is missing." — I asked for a comparison of the assignment requirements with the project files and documentation.
 
-## שגיאה / חוסר דיוק של ה-AI ואיך תיקנו
+## AI error or inaccuracy and how it was corrected
 
-- **הבעיה שנבדקה:** אם ה-API יעלה לפני ש-Redis יהיה מוכן, הוא עלול להיכשל בבקשות הראשונות למסד הנתונים.
-- **איך זיהינו:** בבדיקת סדר העלייה של השירותים ב-Docker Compose ראינו שתלות רגילה ב-Redis אינה מבטיחה שהוא כבר מוכן לקבל חיבורים.
-- **התיקון:** הוספנו ל-Redis `healthcheck` שבודק `PING`, והגדרנו ל-API `depends_on` עם `condition: service_healthy`, כך שה-API יתחיל רק לאחר ש-Redis בריא.
-
-> הערה: זהו תיעוד של בעיה אפשרית שנבדקה ושל הפתרון שמופיע בפרויקט, ולא טענה שהתקבלה שגיאה בפועל. יש לעדכן את הדוגמאות כך שישקפו במדויק את העבודה והשיחות שביצענו.
+- **Issue:** The AI claimed that the local repository had no GitHub remote and suggested publishing it through Source Control.
+- **How I found it:** I checked the Git configuration with `git remote -v`.
+- **Correction:** The check showed that an `origin` remote was already configured and pointed to the GitHub repository. There was no need to create another repository; future changes can be pushed to the existing remote.

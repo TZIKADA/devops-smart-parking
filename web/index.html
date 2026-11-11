@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="he" dir="rtl">
+<html lang="en" dir="ltr">
 
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>חניון הכוכבים</title>
+  <title>Starship Parking</title>
   <style>
     :root {
       --bg: #0b0d1a;
@@ -186,17 +186,17 @@
 <body>
   <div class="wrap">
     <header>
-      <h1>🛸 חניון הכוכבים – לוח שומר</h1>
+      <h1>🛸 Starship Parking — Guard Dashboard</h1>
       <button class="ghost" id="theme">☀️ / 🌙</button>
     </header>
 
-    <div id="alert">⚠️ החניון מלא! אין להכניס עוד חלליות</div>
+    <div id="alert">⚠️ Parking lot full! No more starships can enter.</div>
 
     <div class="card">
       <div class="stats">
-        <div><b id="inside">0</b><span>בפנים</span></div>
-        <div><b id="total">0</b><span>סה"כ כניסות</span></div>
-        <div><b id="revenue">0</b><span>הכנסות (קרדיטים)</span></div>
+        <div><b id="inside">0</b><span>Parked</span></div>
+        <div><b id="total">0</b><span>Total entries</span></div>
+        <div><b id="revenue">0</b><span>Revenue (credits)</span></div>
       </div>
       <div class="bar">
         <div id="fill" style="width:0"></div>
@@ -205,8 +205,8 @@
 
     <div class="card">
       <form id="form">
-        <input id="plate" placeholder="סימולציית מצלמה: NCC-1701" maxlength="10" autocomplete="off">
-        <button>שלח מהמצלמה 📷</button>
+        <input id="plate" placeholder="Camera simulation: NCC-1701" maxlength="10" autocomplete="off">
+        <button>Submit from camera 📷</button>
       </form>
       <div id="toast"></div>
     </div>
@@ -234,7 +234,7 @@
         $("fill").style.background = pct >= 100 ? "var(--bad)" : pct >= 70 ? "#ffb84a" : "var(--ok)";
         $("alert").style.display = stats.full ? "block" : "none";
         render(cars);
-      } catch (e) { toast("אין חיבור לשרת"); }
+      } catch (e) { toast("Unable to connect to the server"); }
     }
 
     function render(cars) {
@@ -242,7 +242,7 @@
       ul.replaceChildren();
       if (!cars.length) {
         const li = document.createElement("li");
-        li.textContent = "החניון ריק 🌌";
+        li.textContent = "The parking lot is empty 🌌";
         ul.append(li);
         return;
       }
@@ -253,9 +253,9 @@
         const info = document.createElement("span");
         info.className = "muted";
         const mins = Math.floor((Date.now() / 1000 - c.entered_at) / 60);
-        info.textContent = `${mins} דק' • ${c.fee} קרדיטים`;
+        info.textContent = `${mins} min • ${c.fee} credits`;
         const btn = document.createElement("button");
-        btn.className = "rel"; btn.textContent = "שחרר";
+        btn.className = "rel"; btn.textContent = "Release";
         btn.onclick = () => release(c.plate);
         li.append(plate, info, btn);
         ul.append(li);
@@ -265,7 +265,7 @@
     async function release(plate) {
       const res = await fetch("/api/exit/" + encodeURIComponent(plate), { method: "POST" });
       const d = await res.json();
-      toast(res.ok ? `${plate} שוחרר. לתשלום: ${d.fee} קרדיטים` : d.error);
+      toast(res.ok ? `${plate} released. Fee: ${d.fee} credits` : d.error);
       refresh();
     }
 
@@ -283,7 +283,7 @@
     };
 
     refresh();
-    setInterval(refresh, 2000);   // polling בזמן אמת, בלי רענון עמוד
+    setInterval(refresh, 2000);   // Poll for updates without reloading the page.
   </script>
 </body>
 

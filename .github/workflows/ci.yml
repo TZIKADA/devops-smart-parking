@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
-      - name: Build (בדיקת תקינות בלבד)
+      - name: Build (validation only)
         uses: docker/build-push-action@v6
         with:
           context: ./${{ matrix.service }}
@@ -32,7 +32,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: docker compose config -q
 
-  # ---------- בונוס: פרסום ל-GitHub Container Registry ----------
+  # ---------- Bonus: publish images to GitHub Container Registry ----------
   publish:
     name: Publish ${{ matrix.service }} to GHCR
     needs: [build, compose-check]
