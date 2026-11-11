@@ -12,6 +12,6 @@ During this work, I used AI to understand the project and improve its documentat
 
 ## AI error or inaccuracy and how it was corrected
 
-- **Issue:** The AI generated a the entire project in Hebrew causing many issues with rtl and ltr.
-- **How I found it:** I checked the docs and web page and saw a lot of text scrambled.
-- **Correction:** I ordered it to remake the page in English and fixed the exceptions manually.
+- **Issue:** initially suggested working with Docker outside Docker devcontainer, but it broke the script which ran from inside the container and couldn't access port 8080 on hist.
+- **How I found it:** The script failed while I ran it.
+- **Correction:** I changed the devcontainer to Docker in Docker and the issue got fixed, the AI turned out wrong and the new devcontainer worked out of the box as expected.
