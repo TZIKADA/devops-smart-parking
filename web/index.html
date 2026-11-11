@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>חניון הכוכבים</title>
+<style>
+  :root { --bg:#0b0d1a; --card:#151935; --text:#e8eaff; --muted:#8a8fb5; --accent:#6c8cff; --ok:#3ddc97; --bad:#ff5c7a; }
+  body.light { --bg:#f2f4ff; --card:#fff; --text:#1a1d3a; --muted:#666b8f; --accent:#3d5afe; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,sans-serif; background:var(--bg); color:var(--text); padding:20px; transition:.3s; }
+  .wrap { max-width:760px; margin:auto; }
+  header { display:flex; justify-content:space-between; align-items:center; }
+  h1 { margin:0; font-size:1.6rem; }
+  button { background:var(--accent); color:#fff; border:0; border-radius:8px; padding:8px 14px; cursor:pointer; font-size:.95rem; }
+  button.ghost { background:transparent; border:1px solid var(--muted); color:var(--text); }
+  button.rel { background:var(--bad); padding:5px 10px; }
+  .card { background:var(--card); border-radius:12px; padding:16px; margin-top:16px; }
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; text-align:center; }
+  .stats b { display:block; font-size:1.5rem; }
+  .stats span { color:var(--muted); font-size:.85rem; }
+  .bar { height:12px; background:var(--bg); border-radius:6px; overflow:hidden; margin-top:12px; }
+  .bar div { height:100%; background:var(--ok); transition:width .4s, background .4s; }
+  #alert { display:none; background:var(--bad); color:#fff; padding:12px; border-radius:10px; margin-top:16px; text-align:center; font-weight:bold; animation:pulse 1s infinite; }
+  @keyframes pulse { 50% { opacity:.6; } }
+  form { display:flex; gap:8px; }
+  input { flex:1; padding:8px; border-radius:8px; border:1px solid var(--muted); background:var(--bg); color:var(--text); direction:ltr; text-transform:uppercase; }
+  ul { list-style:none; padding:0; margin:0; }
+  li { display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--bg); gap:10px; }
+  .plate { font-family:monospace; font-size:1.1rem; background:#ffd84a; color:#000; padding:2px 10px; border-radius:5px; }
+  .muted { color:var(--muted); font-size:.85rem; }
+  #toast { min-height:1.4em; margin-top:10px; color:var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🛸 חניון הכוכבים – לוח שומר</h1>
+    <button class="ghost" id="theme">☀️ / 🌙</button>
+  </header>
+
+  <div id="alert">⚠️ החניון מלא! אין להכניס עוד חלליות</div>
+
+  <div class="card">
+    <div class="stats">
+      <div><b id="inside">0</b><span>בפנים</span></div>
+      <div><b id="total">0</b><span>סה"כ כניסות</span></div>
+      <div><b id="revenue">0</b><span>הכנסות (קרדיטים)</span></div>
+    </div>
+    <div class="bar"><div id="fill" style="width:0"></div></div>
+  </div>
+
+  <div class="card">
+    <form id="form">
+      <input id="plate" placeholder="סימולציית מצלמה: NCC-1701" maxlength="10" autocomplete="off">
+      <button>שלח מהמצלמה 📷</button>
+    </form>
+    <div id="toast"></div>
+  </div>
+
+  <div class="card">
+    <ul id="list"></ul>
+  </div>
+</div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const toast = msg => { $("toast").textContent = msg; };
+
+  $("theme").onclick = () => document.body.classList.toggle("light");
+
+  async function refresh() {
+    try {
+      const res = await fetch("/api/cars");
+      const { cars, stats } = await res.json();
+      $("inside").textContent = `${stats.inside}/${stats.capacity}`;
+      $("total").textContent = stats.total_entries;
+      $("revenue").textContent = stats.revenue.toFixed(2);
+      const pct = Math.min(100, stats.inside / stats.capacity * 100);
+      $("fill").style.width = pct + "%";
+      $("fill").style.background = pct >= 100 ? "var(--bad)" : pct >= 70 ? "#ffb84a" : "var(--ok)";
+      $("alert").style.display = stats.full ? "block" : "none";
+      render(cars);
+    } catch (e) { toast("אין חיבור לשרת"); }
+  }
+
+  function render(cars) {
+    const ul = $("list");
+    ul.replaceChildren();
+    if (!cars.length) {
+      const li = document.createElement("li");
+      li.textContent = "החניון ריק 🌌";
+      ul.append(li);
+      return;
+    }
+    for (const c of cars) {
+      const li = document.createElement("li");
+      const plate = document.createElement("span");
+      plate.className = "plate"; plate.textContent = c.plate;
+      const info = document.createElement("span");
+      info.className = "muted";
+      const mins = Math.floor((Date.now() / 1000 - c.entered_at) / 60);
+      info.textContent = `${mins} דק' • ${c.fee} קרדיטים`;
+      const btn = document.createElement("button");
+      btn.className = "rel"; btn.textContent = "שחרר";
+      btn.onclick = () => release(c.plate);
+      li.append(plate, info, btn);
+      ul.append(li);
+    }
+  }
+
+  async function release(plate) {
+    const res = await fetch("/api/exit/" + encodeURIComponent(plate), { method: "POST" });
+    const d = await res.json();
+    toast(res.ok ? `${plate} שוחרר. לתשלום: ${d.fee} קרדיטים` : d.error);
+    refresh();
+  }
+
+  $("form").onsubmit = async e => {
+    e.preventDefault();
+    const res = await fetch("/api/entry", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ plate: $("plate").value })
+    });
+    const d = await res.json();
+    toast(d.message || d.error);
+    $("plate").value = "";
+    refresh();
+  };
+
+  refresh();
+  setInterval(refresh, 2000);   // polling בזמן אמת, בלי רענון עמוד
+</script>
+</body>
+</html>
